@@ -48,7 +48,7 @@ export const evaluateAvailability = (
       errors.push(`Start time must be strictly after the current time (${toHHMM(now)}).`);
     }
     if (end - start > 120) {
-      errors.push('Duration must not exceed 120 minutes. Exactly 120 minutes is allowed.');
+      errors.push(`Duration must not exceed 120 minutes. You requested ${end - start} minutes. Exactly 120 minutes is allowed.`);
     }
   }
 

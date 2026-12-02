@@ -117,3 +117,48 @@ describe('evaluateAvailability', () => {
     expect(BOOKINGS).toEqual(snapshot);
   });
 });
+
+
+describe('Duration boundaries and regression (Issue #2)', () => {
+  const NOW = 480; // 08:00
+
+  it('rejects a 0-minute request', () => {
+    const r = evaluateAvailability('10:00', '10:00', false, NOW, []);
+    expect(r.verdict.kind).toBe('unavailable');
+    expect(r.errors.join(' ')).toContain('Start time must be strictly before the end time.');
+  });
+
+  it('accepts exactly 120 minutes', () => {
+    const r = evaluateAvailability('10:00', '12:00', false, NOW, []);
+    expect(r.verdict.kind).toBe('available');
+  });
+
+  it('rejects 121 minutes and shows the requested duration', () => {
+    const r = evaluateAvailability('10:00', '12:01', false, NOW, []);
+    expect(r.verdict.kind).toBe('unavailable');
+    expect(r.errors.join(' ')).toContain('Duration must not exceed 120 minutes.');
+    expect(r.errors.join(' ')).toContain('You requested 121 minutes.');
+  });
+
+  it('rejects an overlapping booking', () => {
+    const r = evaluateAvailability('10:30', '11:30', false, NOW, [{ start: 600, end: 660 }]);
+    expect(r.verdict.kind).toBe('unavailable');
+  });
+
+  it('rejects a blocked room', () => {
+    const r = evaluateAvailability('10:00', '11:00', true, NOW, []);
+    expect(r.verdict.kind).toBe('unavailable');
+  });
+
+  it('allows adjacent intervals (touching endpoints)', () => {
+    const r = evaluateAvailability('11:00', '12:00', false, NOW, [{ start: 600, end: 660 }]);
+    expect(r.verdict.kind).toBe('available');
+  });
+
+  it('does not modify existing bookings', () => {
+    const bookings = [{ start: 600, end: 660 }];
+    const copy = JSON.parse(JSON.stringify(bookings));
+    evaluateAvailability('10:30', '11:30', false, NOW, bookings);
+    expect(bookings).toEqual(copy);
+  });
+});
